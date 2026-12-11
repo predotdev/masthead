@@ -107,7 +107,6 @@ ${T} .masthead + .feature-hero { padding-top: 3rem; }
 ${T} .feature-hero { padding: 3rem 0 0; text-align: left; }
 ${T} .feature-kicker { gap: 1ch; }
 ${T} .hero-title { margin: 0.75rem 0 0; max-width: 32ch; font-size: clamp(1.5rem, 1.1rem + 1.4vw, 2rem); line-height: 1.3; font-weight: 500; letter-spacing: -0.01em; }
-${T} .feature-title a:hover, ${T} .feature-title a:focus-visible { background: var(--fg); color: var(--bg); -webkit-text-fill-color: currentColor; outline: none; }
 ${T} .hero-text, ${T} .feature-hero .hero-text { margin: 1rem 0 0; max-width: 70ch; font-size: 15px; color: var(--fg); }
 ${T} .feature-meta { justify-content: flex-start; gap: 1rem 3ch; margin-top: 1.5rem; }
 ${T} .feature-frame { max-width: 60rem; margin: 2.5rem 0 0; padding: 0; border: 1px solid var(--line-2); background: none; transition: none; }
@@ -129,7 +128,6 @@ ${T} .rank { font: inherit; font-weight: 500; letter-spacing: 0; color: var(--fg
 ${T} .rank::before { content: "["; }
 ${T} .rank::after { content: "]"; }
 ${T} .ranked-title { font-size: 1.05rem; line-height: 1.5; font-weight: 500; letter-spacing: 0; }
-${T} .ranked-link:hover .ranked-title, ${T} .card-link:hover .card-title { background: var(--fg); color: var(--bg); }
 ${T} .ranked-body { gap: 0.35rem; }
 ${T} .ranked-image { display: none; }
 
