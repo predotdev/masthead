@@ -23,6 +23,8 @@ interface Footer {
 
 interface Appearance {
     colorScheme?: 'system' | 'light' | 'dark';
+    look?: 'default' | 'terminal';
+    fontStylesheet?: string | null;
     brandUrl?: string | null;
     logoText?: boolean;
     invertLogoInLight?: boolean;
@@ -222,6 +224,15 @@ export function AppearanceEditor({ value, onChange }: { value: Appearance; onCha
                         <option value="dark">Dark</option>
                         <option value="light">Light</option>
                     </select>
+                </Field>
+                <Field label="Look" hint="Terminal: one monospace face, bracket links, square corners, no backdrop.">
+                    <select value={value.look ?? 'default'} onChange={e => onChange({ ...value, look: e.currentTarget.value as Appearance['look'] })}>
+                        <option value="default">Default</option>
+                        <option value="terminal">Terminal</option>
+                    </select>
+                </Field>
+                <Field label="Web font stylesheet" hint="Optional. A stylesheet that loads the blog's font, e.g. JetBrains Mono from Google Fonts. Blank: no font is downloaded.">
+                    <input value={value.fontStylesheet ?? ''} placeholder="https://" onInput={e => onChange({ ...value, fontStylesheet: text(e.currentTarget.value) })} />
                 </Field>
                 <Field label="Logo links to" hint="Blank: the blog's front page.">
                     <input value={value.brandUrl ?? ''} placeholder="https://" onInput={e => onChange({ ...value, brandUrl: text(e.currentTarget.value) })} />

@@ -133,6 +133,8 @@ It saves `site`, `newsletter`, `ai`, `style` and `workflow`, adds `memory` entri
 | `navigation` | Header menu. An item with `items` becomes a dropdown; items take `description`, `badge`, `icon` (`terminal`, `window`, `workflow`, `pointer`, `flask`, `book`, `rss`, `mail`) and `group`. Links starting with `/` are relative to the blog. |
 | `footer` | `tagline`, `columns` of links, `legal` links, `copyright` (`{year}` becomes the year) and `social` links (`x`, `linkedin`, `youtube`, `instagram`, `discord`, `github`, `facebook`, `threads`, `bluesky`, `mastodon`, `tiktok`). |
 | `appearance.colorScheme` | `system` (default), `light` or `dark`, before a reader chooses. |
+| `appearance.look` | `default` or `terminal`. Terminal sets every page in one monospace face on a flat background: bracket links, hairline rules, square corners, no backdrop. |
+| `appearance.fontStylesheet` | Optional URL of a stylesheet that loads a web font (the terminal look asks for JetBrains Mono first, then the reader's own monospace font). Unset, no font is downloaded. |
 | `appearance.logoText`, `appearance.invertLogoInLight`, `appearance.brandUrl` | Show the title next to the logo, invert a light logo in the light scheme, and where the brand links. |
 | `appearance.hero` | A front-page masthead: a big `title` after the logo and an optional `text` tagline. Without it, the newest post leads the page. |
 | `appearance.backdrop` | A backdrop behind the header: an `image`, an optional `mobileImage` and twinkling `sparkles`. Inverted in the light scheme. |
