@@ -2,6 +2,7 @@ import type { Author, ListItem, ListView, NavigationItem, PageMeta, PostView, Se
 import { icons, navIcons, socialIcons } from './icons';
 import { script } from './script';
 import { css } from './style';
+import { terminalCss } from './terminal';
 
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 /** JSON that is safe inside a <script> element. */
@@ -130,6 +131,7 @@ function header(ctx: ThemeContext): string {
 /** The night sky is the first thing painted: fetch its image early (the phone one on narrow screens). */
 function backdropPreload(ctx: ThemeContext): string {
     const b = ctx.site.appearance?.backdrop;
+    if (ctx.site.appearance?.look === 'terminal') return '';
     if (!b?.image) return '';
     if (!b.mobileImage) return `<link rel="preload" as="image" href="${esc(b.image)}" fetchpriority="high">`;
     return `<link rel="preload" as="image" href="${esc(b.image)}" media="(min-width: 768px)" fetchpriority="high">\n<link rel="preload" as="image" href="${esc(b.mobileImage)}" media="(max-width: 767px)" fetchpriority="high">`;
@@ -138,7 +140,7 @@ function backdropPreload(ctx: ThemeContext): string {
 /** The night-sky layer at the top of every page: an image and a canvas of sparkles (drawn by masthead.js). */
 function backdrop(ctx: ThemeContext): string {
     const b = ctx.site.appearance?.backdrop;
-    if (!b || (!b.image && !b.sparkles)) return '';
+    if (!b || (!b.image && !b.sparkles) || ctx.site.appearance?.look === 'terminal') return '';
     const vars = [b.image ? `--backdrop:url('${esc(b.image)}')` : '', b.mobileImage ? `--backdrop-m:url('${esc(b.mobileImage)}')` : ''].filter(Boolean).join(';');
     return `<div class="backdrop${b.image ? ' has-image' : ''}" aria-hidden="true"${vars ? ` style="${vars}"` : ''}>${b.sparkles ? '<canvas class="sparkles" data-sparkles></canvas>' : ''}</div>`;
 }
@@ -283,7 +285,7 @@ function ghostCompat(html: string): string {
 
 export const defaultTheme: Theme = {
     name: 'default',
-    css,
+    css: css + terminalCss,
     assets: [{ path: 'masthead.js', contents: script, contentType: 'text/javascript; charset=utf-8' }],
     // The text column is 44rem inside the page's 24px gutters (18px on phones); wide cards are 64rem.
     bodyImageSizes: {
@@ -295,8 +297,10 @@ export const defaultTheme: Theme = {
     document(ctx: ThemeContext, meta: PageMeta, main: string): string {
         const s = ctx.site;
         const scheme = s.appearance?.colorScheme ?? 'system';
+        const terminal = s.appearance?.look === 'terminal';
+        const font = s.appearance?.fontStylesheet;
         return `<!doctype html>
-<html lang="${esc(s.locale)}" data-default-theme="${esc(scheme)}" data-base="${esc(ctx.basePath)}" data-search-index="${esc(ctx.searchIndexHref)}">
+<html lang="${esc(s.locale)}" data-default-theme="${esc(scheme)}"${terminal ? ' data-look="terminal"' : ''} data-base="${esc(ctx.basePath)}" data-search-index="${esc(ctx.searchIndexHref)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -307,6 +311,7 @@ export const defaultTheme: Theme = {
 <script>(function(d){var t;try{t=localStorage.getItem('mh-theme')}catch(e){}if(t!=='light'&&t!=='dark'){t=d.getAttribute('data-default-theme');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'}d.setAttribute('data-theme',t);d.classList.add('js')})(document.documentElement)</script>
 ${s.icon ? `<link rel="icon" href="${esc(s.icon)}">` : ''}
 <link rel="stylesheet" href="${esc(ctx.cssHref)}">
+${font ? `<link rel="stylesheet" href="${esc(font)}">` : ''}
 ${backdropPreload(ctx)}
 <script src="${esc(ctx.assetsHref)}masthead.js?v=${esc(ctx.assetsVersion)}" defer></script>
 ${ctx.analytics?.posthog ? `<script type="application/json" id="mh-analytics">${jsonScript(ctx.analytics)}</script>` : ''}

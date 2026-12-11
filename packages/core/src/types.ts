@@ -146,6 +146,18 @@ export interface FooterSettings {
 export interface Appearance {
     /** The color scheme before a reader chooses one. Defaults to the reader's system setting. */
     colorScheme?: 'system' | 'light' | 'dark';
+    /**
+     * The look of the whole blog. `terminal` sets every page in one monospace face on a
+     * flat background: bracket links, hairline rules, square corners, no glow, no backdrop.
+     * Defaults to `default`.
+     */
+    look?: 'default' | 'terminal';
+    /**
+     * A stylesheet that loads the blog's web font, e.g. a Google Fonts URL. The `terminal`
+     * look asks for "JetBrains Mono" first and falls back to the reader's own monospace
+     * font, so this is optional. Unset, no font is downloaded.
+     */
+    fontStylesheet?: string | null;
     /** Where the brand in the header links. Defaults to the blog's front page. */
     brandUrl?: string | null;
     /** Show the site title next to the logo image. */
