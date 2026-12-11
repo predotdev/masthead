@@ -223,6 +223,8 @@ ${T} .social a { border: 0; color: var(--muted); }
 ${T} .search-dialog { border: 1px solid var(--line-2); background: var(--bg); }
 ${T} .search-dialog::backdrop { background: rgba(0, 0, 0, 0.7); backdrop-filter: none; }
 ${T} .search-box input, ${T} .search-page input[type="search"] { font: inherit; }
+/* the search field has no focus ring: its box is the dialog's own top row */
+${T} .search-box input:focus, ${T} .search-box input:focus-visible { outline: none; }
 ${T} .search-hit[aria-selected="true"], ${T} .search-hit:hover { background: var(--fg); }
 ${T} .search-hit[aria-selected="true"] *, ${T} .search-hit:hover * { color: var(--bg); }
 ${T} .search-hit mark, ${T} .content mark { background: var(--mark); color: inherit; }
