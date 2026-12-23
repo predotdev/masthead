@@ -15,7 +15,7 @@ const PER_NETWORK = [
 /** Confirmation emails one address may get. */
 const PER_ADDRESS = [
     { max: 1, ms: 10 * 60_000 },
-    { max: 3, ms: 7 * 24 * 60 * 60_000 }
+    { max: 3, ms: 24 * 60 * 60_000 }
 ];
 const KEEP_MS = 7 * 24 * 60 * 60_000;
 const VERIFY_URL = 'https://challenges.cloudflare.com/turnstile/v0/siteverify';
@@ -32,7 +32,7 @@ async function allow(db: D1Database, key: string, limits: { max: number; ms: num
     return res.meta.changes > 0;
 }
 
-/** Refuses a network that signs up too often. The address is stored only as a keyed hash, for a week. */
+/** Refuses a network that signs up too often. The address is stored only as a keyed hash, for a week (database backups keep it as long as they are kept). */
 export async function limitNetwork(req: Request, env: Env, db: D1Database): Promise<void> {
     const ip = req.headers.get('cf-connecting-ip');
     if (!ip) return;
@@ -59,11 +59,15 @@ export async function pruneSignupAttempts(db: D1Database): Promise<void> {
 }
 
 /**
- * Cloudflare Turnstile, when TURNSTILE_SECRET is set: the form must bring a
- * token. If Cloudflare cannot be asked, the signup goes on under the limits.
+ * Cloudflare Turnstile, when its site key and secret are both set: the form
+ * must bring a token. A secret alone is ignored, since no form could pass. If Cloudflare cannot be asked, the signup goes on under the limits.
  */
 export async function verifyChallenge(req: Request, env: Env, token: unknown): Promise<void> {
     if (!env.TURNSTILE_SECRET) return;
+    if (!env.TURNSTILE_SITE_KEY) {
+        console.error('TURNSTILE_SECRET is set without TURNSTILE_SITE_KEY: signups are not checked');
+        return;
+    }
     if (typeof token !== 'string' || !token) throw new HttpError(403, 'Signing up needs a quick check that you are a person. Turn on JavaScript, reload the page and try again.');
     let result: { success?: boolean; action?: string; 'error-codes'?: string[] };
     try {

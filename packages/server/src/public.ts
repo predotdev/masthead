@@ -15,7 +15,7 @@ import { sequenceUnsubscribe } from './sequences';
 import { SITE_PREFIX, edgeCache, edgeKey } from './publish';
 import { redirectFor } from './redirects';
 import { Router } from './router';
-import { HttpError, body, escapeHtml as esc, html, json, redirect } from './util';
+import { HttpError, body, escapeHtml as esc, html, isEmail, json, redirect } from './util';
 
 export const MEDIA_PREFIX = 'media/';
 
@@ -350,7 +350,8 @@ export function publicRoutes(): Router<Ctx> {
         // An admin's key (automated checks) skips the limits; a person or a bot never has one.
         const caller = req.headers.get('authorization') ? await principal(req, ctx.env, ctx.db) : null;
         const admin = caller?.role === 'owner' || caller?.role === 'admin';
-        if (!admin) {
+        // A typo gets its own answer below and does not use up the network's allowance.
+        if (!admin && isEmail(String(data.email ?? '').trim().toLowerCase())) {
             try {
                 await verifyChallenge(req, ctx.env, data.challenge ?? data['cf-turnstile-response']);
                 await limitNetwork(req, ctx.env, ctx.db);
@@ -377,7 +378,7 @@ export function publicRoutes(): Router<Ctx> {
             if (transport && ctx.env.EMAIL_FROM && (await mayEmail(ctx.env, ctx.db, member.email))) {
                 emailed = true;
                 // The answer is the same either way: it must not tell a stranger what this address did before.
-                if (!member.suppressed && (await mayConfirm(ctx.db, member.id))) {
+                if (member.suppressed !== 'complained' && (await mayConfirm(ctx.db, member.id))) {
                     const site = await siteSettings(ctx.env, ctx.db);
                     const mail = confirmEmail(site, confirmUrl);
                     ctx.exec.waitUntil(
@@ -412,6 +413,8 @@ export function publicRoutes(): Router<Ctx> {
         if (!member || !(await checkMemberToken(ctx.env.SECRET, 'confirm', member.id, t))) return resultPage(ctx, 'This link is not valid', '<p class="dek">Try subscribing again.</p>', 400);
         if (member.status !== 'subscribed') {
             await setStatus(ctx.db, member, 'subscribed', 'member');
+            // The link arrived, so an old bounce no longer holds.
+            if (member.suppressed === 'bounced') await ctx.db.prepare('UPDATE members SET suppressed = NULL WHERE id = ?').bind(member.id).run();
             capture(ctx.env, p => ctx.exec.waitUntil(p), 'newsletter_subscribed', distinctId(member), { source: 'blog' }, { set: { newsletter_subscribed: true }, setOnce: { newsletter_subscribed_at: new Date().toISOString() } });
         }
         return resultPage(ctx, "You're subscribed", `<p class="dek">New posts will arrive by email. <a href="${esc(ctx.basePath)}">Read the latest</a></p>`);
