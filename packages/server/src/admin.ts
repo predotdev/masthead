@@ -27,6 +27,7 @@ import {
     siteSettings
 } from './content';
 import { signInEmail } from './email';
+import { staffMailer } from './staff-mail';
 import type { Ctx, Principal } from './env';
 import { importAudience, importContent, importMedia, rewriteUrls } from './importer';
 import { envDenylist, ideaSettings, ideaStatus, refreshIdeas, saveIdeaSettings } from './ideas';
@@ -94,11 +95,11 @@ export function adminRoutes(): Router<A> {
     r.post('/auth/login', async (req, ctx) => {
         const { email } = await body(req);
         const login = email ? await createLoginToken(ctx.db, String(email)) : null;
-        const transport = ctx.options.email?.(ctx.env);
-        if (login && transport && ctx.env.EMAIL_FROM) {
+        const mailer = staffMailer(ctx);
+        if (login && mailer) {
             const site = await siteSettings(ctx.env, ctx.db);
             const mail = signInEmail(site, `${appUrl(ctx.env)}admin/#/verify/${login.token}`, false);
-            ctx.exec.waitUntil(transport.send([{ to: login.staff.email, from: ctx.env.EMAIL_FROM, subject: mail.subject, html: mail.html, text: mail.text, idempotencyKey: `login:${login.token.slice(0, 16)}` }]));
+            ctx.exec.waitUntil(mailer.transport.send([{ to: login.staff.email, from: mailer.from, subject: mail.subject, html: mail.html, text: mail.text, idempotencyKey: `login:${login.token.slice(0, 16)}` }]));
         }
         // Same answer whether or not the address belongs to staff.
         return json({ ok: true });
@@ -393,12 +394,12 @@ export function adminRoutes(): Router<A> {
         if (role === 'owner') throw new HttpError(400, 'There is one owner.');
         const staff = await saveStaff(ctx.db, { email: String(email ?? ''), name: name ? String(name) : undefined, role: (role as StaffRole) || 'author', status: 'invited' });
         const login = await createLoginToken(ctx.db, staff.email);
-        const transport = ctx.options.email?.(ctx.env);
+        const mailer = staffMailer(ctx);
         let invited = false;
-        if (login && transport && ctx.env.EMAIL_FROM) {
+        if (login && mailer) {
             const site = await siteSettings(ctx.env, ctx.db);
             const mail = signInEmail(site, `${appUrl(ctx.env)}admin/#/verify/${login.token}`, true);
-            const [res] = await transport.send([{ to: staff.email, from: ctx.env.EMAIL_FROM, subject: mail.subject, html: mail.html, text: mail.text, idempotencyKey: `invite:${staff.id}:${Date.now()}` }]);
+            const [res] = await mailer.transport.send([{ to: staff.email, from: mailer.from, subject: mail.subject, html: mail.html, text: mail.text, idempotencyKey: `invite:${staff.id}:${Date.now()}` }]);
             invited = Boolean(res?.ok);
         }
         return json({ staff, invited }, 201);

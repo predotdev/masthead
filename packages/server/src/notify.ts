@@ -8,6 +8,7 @@ import { getSetting, listStaff, setSetting, siteSettings } from './content';
 import { teamEmail } from './email';
 import type { Ctx, Principal } from './env';
 import { appUrl, onTeam, testMode, testTeam } from './newsletter';
+import { staffMailer } from './staff-mail';
 import { now } from './util';
 
 export type NoticeKind = 'review_requested' | 'review_approved' | 'review_changes' | 'mention' | 'comment' | 'reply';
@@ -61,10 +62,9 @@ export async function notify(ctx: Ctx, post: Pick<Post, 'id' | 'title'>, actor: 
 type Person = Awaited<ReturnType<typeof listStaff>>[number];
 
 async function emailNotices(ctx: Ctx, post: Pick<Post, 'id' | 'title'>, actor: Principal, list: (NoticeInput & { id: number })[], staff: Map<string, Person>): Promise<void> {
-    const transport = ctx.options.email?.(ctx.env);
-    const from = ctx.env.EMAIL_FROM;
     const wanted = list.filter(n => EMAILED.has(n.kind));
-    if (!transport || !from || !wanted.length) return;
+    const mailer = staffMailer(ctx);
+    if (!mailer || !wanted.length) return;
     const [site, prefs] = await Promise.all([siteSettings(ctx.env, ctx.db), emailPrefs(ctx.db, wanted.map(n => n.staffId))]);
     // Staff are always on test mode's team; the check stays so this never becomes the one path around it.
     const team = testMode(ctx.env) ? await testTeam(ctx.env, ctx.db) : null;
@@ -72,9 +72,9 @@ async function emailNotices(ctx: Ctx, post: Pick<Post, 'id' | 'title'>, actor: P
         const person = staff.get(n.staffId);
         if (!person?.email || prefs.get(n.staffId) === false || (team && !onTeam(team, person.email))) return [];
         const mail = teamEmail(site, message(n, post, actor.name, `${appUrl(ctx.env)}admin/#/edit/${post.id}`));
-        return [{ to: person.email, from, subject: mail.subject, html: mail.html, text: mail.text, idempotencyKey: `notify:${n.id}` }];
+        return [{ to: person.email, from: mailer.from, subject: mail.subject, html: mail.html, text: mail.text, idempotencyKey: `notify:${n.id}` }];
     });
-    if (messages.length) await transport.send(messages);
+    if (messages.length) await mailer.transport.send(messages);
 }
 
 function message(n: NoticeInput, post: Pick<Post, 'title'>, who: string, link: string) {
