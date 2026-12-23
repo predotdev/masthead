@@ -16,6 +16,8 @@ export interface BuildOptions {
     now?: Date;
     features?: {
         subscribeUrl?: string;
+        /** Cloudflare Turnstile site key for the signup form. */
+        challengeKey?: string;
         analytics?: AnalyticsConfig;
         /**
          * Pages without their own share image get a generated card at <base>content/cards/<key>.png,
@@ -130,6 +132,7 @@ export async function* renderSite(snapshot: Snapshot, options: BuildOptions, bod
         searchHref: urls.search,
         searchIndexHref: urls.searchIndex,
         subscribeUrl: options.features?.subscribeUrl,
+        challengeKey: options.features?.challengeKey,
         analytics: options.features?.analytics
     };
     // Share cards, structured data, feeds and sitemaps need absolute image URLs.

@@ -72,6 +72,7 @@ EMAIL_TEST_MODE = "true"
 #   BOOTSTRAP_TOKEN   random, 32+ characters: the owner token, for the first sign-in and the CLI
 #   RESEND_API_KEY    email
 #   RESEND_WEBHOOK_SECRET  from the Resend webhook you point at <base>api/webhooks/email
+#   TURNSTILE_SECRET  optional: bot check on the signup form (set the TURNSTILE_SITE_KEY var and publish first)
 #   PREDEV_API_KEY    AI (text, images, video, embeddings)
 #   DENYLIST          optional: names post ideas never mention, newline or comma separated
 #   POSTHOG_PERSONAL_API_KEY  optional: the admin's Analytics page (set POSTHOG_PROJECT_ID too)

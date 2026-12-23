@@ -8,13 +8,14 @@ import { webpVariant } from './images';
 import { indexNowKey } from './indexnow';
 import { confirmEmail } from './email';
 import type { Ctx } from './env';
+import { limitNetwork, mayConfirm, verifyChallenge } from './signups';
 import { checkMemberToken, getMember, getMemberByExternalUuid, memberToken, requestSubscription, setStatus, type Attribution } from './members';
 import { appUrl, mayEmail, recordEmailEvents, testMode } from './newsletter';
 import { sequenceUnsubscribe } from './sequences';
 import { SITE_PREFIX, edgeCache, edgeKey } from './publish';
 import { redirectFor } from './redirects';
 import { Router } from './router';
-import { HttpError, body, escapeHtml as esc, html, json, redirect } from './util';
+import { HttpError, body, escapeHtml as esc, html, isEmail, json, redirect } from './util';
 
 export const MEDIA_PREFIX = 'media/';
 
@@ -280,6 +281,7 @@ export async function themeContext(ctx: Ctx): Promise<ThemeContext> {
         searchHref: `${base}search/`,
         searchIndexHref: `${base}search.json`,
         subscribeUrl: `${base}api/subscribe`,
+        challengeKey: ctx.env.TURNSTILE_SITE_KEY,
         analytics: analyticsConfig(ctx.env)
     };
 }
@@ -345,6 +347,19 @@ export function publicRoutes(): Router<Ctx> {
         const data = await body(req);
         // Bots fill every field, people never see this one.
         if (data.company) return wantsHtml(req) ? resultPage(ctx, 'Check your email', '<p class="dek">We sent you a link to confirm.</p>') : json({ ok: true });
+        // An admin's key (automated checks) skips the limits; a person or a bot never has one.
+        const caller = req.headers.get('authorization') ? await principal(req, ctx.env, ctx.db) : null;
+        const admin = caller?.role === 'owner' || caller?.role === 'admin';
+        // A typo gets its own answer below and does not use up the network's allowance.
+        if (!admin && isEmail(String(data.email ?? '').trim().toLowerCase())) {
+            try {
+                await verifyChallenge(req, ctx.env, data.challenge ?? data['cf-turnstile-response']);
+                await limitNetwork(req, ctx.env, ctx.db);
+            } catch (err: any) {
+                if (!(err instanceof HttpError) || !wantsHtml(req)) throw err;
+                return resultPage(ctx, 'That did not work', `<p class="dek">${esc(err.message)}</p>`, err.status);
+            }
+        }
         const { member, needsConfirmation } = await requestSubscription(ctx.db, String(data.email ?? ''), data.name ? String(data.name) : null, signupOrigin(data));
         // The reader's browser analytics id: server events about this subscription then join their visit.
         const analyticsId = cleanAnalyticsId(data.analyticsId);
@@ -362,20 +377,23 @@ export function publicRoutes(): Router<Ctx> {
             // Test mode: confirmations reach only the team.
             if (transport && ctx.env.EMAIL_FROM && (await mayEmail(ctx.env, ctx.db, member.email))) {
                 emailed = true;
-                const site = await siteSettings(ctx.env, ctx.db);
-                const mail = confirmEmail(site, confirmUrl);
-                ctx.exec.waitUntil(
-                    transport.send([
-                        {
-                            to: member.email,
-                            from: ctx.env.EMAIL_FROM,
-                            subject: mail.subject,
-                            html: mail.html,
-                            text: mail.text,
-                            idempotencyKey: `confirm:${member.id}:${Math.floor(Date.now() / 60_000)}`
-                        }
-                    ])
-                );
+                // The answer is the same either way: it must not tell a stranger what this address did before.
+                if (member.suppressed !== 'complained' && (await mayConfirm(ctx.db, member.id))) {
+                    const site = await siteSettings(ctx.env, ctx.db);
+                    const mail = confirmEmail(site, confirmUrl);
+                    ctx.exec.waitUntil(
+                        transport.send([
+                            {
+                                to: member.email,
+                                from: ctx.env.EMAIL_FROM,
+                                subject: mail.subject,
+                                html: mail.html,
+                                text: mail.text,
+                                idempotencyKey: `confirm:${member.id}:${Math.floor(Date.now() / 60_000)}`
+                            }
+                        ])
+                    );
+                }
             }
         }
         if (wantsHtml(req)) {
@@ -384,11 +402,7 @@ export function publicRoutes(): Router<Ctx> {
                 : resultPage(ctx, "You're already subscribed", `<p class="dek">You'll keep getting new posts. <a href="${esc(ctx.basePath)}">Back to the blog</a></p>`);
         }
         // Automated checks signed in as an admin get the link back in test mode, so they can confirm without an inbox.
-        let reveal = false;
-        if (confirmUrl && testMode(ctx.env) && req.headers.get('authorization')) {
-            const caller = await principal(req, ctx.env, ctx.db);
-            reveal = caller?.role === 'owner' || caller?.role === 'admin';
-        }
+        const reveal = Boolean(confirmUrl && testMode(ctx.env) && admin);
         return json({ ok: true, status: needsConfirmation ? 'pending' : 'subscribed', emailed, ...(reveal ? { confirmUrl } : {}) });
     });
 
@@ -399,6 +413,8 @@ export function publicRoutes(): Router<Ctx> {
         if (!member || !(await checkMemberToken(ctx.env.SECRET, 'confirm', member.id, t))) return resultPage(ctx, 'This link is not valid', '<p class="dek">Try subscribing again.</p>', 400);
         if (member.status !== 'subscribed') {
             await setStatus(ctx.db, member, 'subscribed', 'member');
+            // The link arrived, so an old bounce no longer holds.
+            if (member.suppressed === 'bounced') await ctx.db.prepare('UPDATE members SET suppressed = NULL WHERE id = ?').bind(member.id).run();
             capture(ctx.env, p => ctx.exec.waitUntil(p), 'newsletter_subscribed', distinctId(member), { source: 'blog' }, { set: { newsletter_subscribed: true }, setOnce: { newsletter_subscribed_at: new Date().toISOString() } });
         }
         return resultPage(ctx, "You're subscribed", `<p class="dek">New posts will arrive by email. <a href="${esc(ctx.basePath)}">Read the latest</a></p>`);

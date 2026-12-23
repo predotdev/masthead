@@ -34,6 +34,8 @@ Masthead reads two kinds of configuration:
 | `POSTAL_ADDRESS` | var | The postal address in every newsletter footer, which US law requires. Settings can override it. |
 | `RESEND_API_KEY` | secret | Sending through Resend. Without an email connector, nothing is sent. |
 | `RESEND_WEBHOOK_SECRET` | secret | Verifies delivery, open, click, bounce and complaint events posted to `<blog>/api/webhooks/email`. |
+| `TURNSTILE_SITE_KEY` | var | Cloudflare Turnstile on the signup form: the widget's site key. Sign-ups always have limits per network and per address; this adds a check that a person is signing up, which most readers never see. |
+| `TURNSTILE_SECRET` | secret | The widget's secret. Setting it makes the check required, so set the site key and publish the site first. |
 | `EMAIL_TEST_MODE` | var | `"true"`: email reaches only the team (the `EMAIL_TEST_ALLOW` entries, staff, and the provider's test addresses). Newsletters go only to the team members of a segment; confirmations and test sends to anyone else are not sent. Staff sign-in and invites work as usual. Keep it on until you switch traffic. |
 | `EMAIL_TEST_ALLOW` | var | The team in test mode: comma-separated addresses or `@domains`, e.g. `@acme.example`. |
 | `EMAIL_TEST_ADDRESS` | var | Where anything that slips past the team check goes in test mode. Default `delivered@resend.dev`. |

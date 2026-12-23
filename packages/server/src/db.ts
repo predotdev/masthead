@@ -187,7 +187,9 @@ const MIGRATIONS: string[][] = [
         `ALTER TABLE staff ADD COLUMN noindex INTEGER NOT NULL DEFAULT 0`
     ],
     // v13: a post's share video (og:video), for the link previews that play one.
-    [`ALTER TABLE posts ADD COLUMN og_video TEXT`]
+    [`ALTER TABLE posts ADD COLUMN og_video TEXT`],
+    // v14: recent signup attempts by network and by member, for the form's limits (signups.ts).
+    [`CREATE TABLE signup_attempts (key TEXT NOT NULL, at TEXT NOT NULL)`, `CREATE INDEX signup_attempts_key ON signup_attempts (key, at)`, `CREATE INDEX signup_attempts_at ON signup_attempts (at)`]
 ];
 
 let migrated: Promise<void> | null = null;
