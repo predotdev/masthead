@@ -30,9 +30,11 @@ Masthead reads two kinds of configuration:
 | Name | Kind | What it does |
 | --- | --- | --- |
 | `EMAIL_FROM` | var | The sender, e.g. `Acme <news@acme.example>`, on a domain your email provider has verified. Wins over the sender in Settings. |
+| `EMAIL_FROM_STAFF` | var | The sender of mail to staff: sign-in links, invites and notices. Default: `EMAIL_FROM`. A sender your team already gets mail from keeps sign-in links out of spam while the newsletter's domain is still new. |
 | `EMAIL_REPLY_TO` | var | Reply-to address, when Settings has none. |
 | `POSTAL_ADDRESS` | var | The postal address in every newsletter footer, which US law requires. Settings can override it. |
 | `RESEND_API_KEY` | secret | Sending through Resend. Without an email connector, nothing is sent. |
+| `RESEND_API_KEY_STAFF` | secret | A second Resend key, used only for mail to staff. Needed when `RESEND_API_KEY` may not send from the domain in `EMAIL_FROM_STAFF`. |
 | `RESEND_WEBHOOK_SECRET` | secret | Verifies delivery, open, click, bounce and complaint events posted to `<blog>/api/webhooks/email`. |
 | `TURNSTILE_SITE_KEY` | var | Cloudflare Turnstile on the signup form: the widget's site key. Sign-ups always have limits per network and per address; this adds a check that a person is signing up, which most readers never see. |
 | `TURNSTILE_SECRET` | secret | The widget's secret. Setting it makes the check required, so set the site key and publish the site first. |

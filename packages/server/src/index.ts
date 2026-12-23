@@ -31,7 +31,8 @@ export { publishSite } from './publish';
 
 export function createApp(app: AppOptions) {
     // EMAIL_DRY_RUN wins over any transport: a staging copy can go through every send and never deliver one.
-    const options: AppOptions = { ...app, email: env => (env.EMAIL_DRY_RUN === 'true' ? dryRun : (app.email?.(env) ?? null)) };
+    const built = (make?: AppOptions['email']) => (env: Env) => (env.EMAIL_DRY_RUN === 'true' ? dryRun : (make?.(env) ?? null));
+    const options: AppOptions = { ...app, email: built(app.email), staffEmail: built(app.staffEmail) };
     const admin = adminRoutes();
     const pub = publicRoutes();
 

@@ -27,6 +27,8 @@ export interface Env {
     /** Owner access for the first sign-in and for the CLI. Long and random. */
     BOOTSTRAP_TOKEN?: string;
     EMAIL_FROM?: string;
+    /** The sender of mail to staff (sign-in links, invites, notices). Default: EMAIL_FROM. */
+    EMAIL_FROM_STAFF?: string;
     EMAIL_REPLY_TO?: string;
     /**
      * "true": test mode. Email reaches only the team: addresses in EMAIL_TEST_ALLOW,
@@ -46,6 +48,8 @@ export interface Env {
     EMAIL_DRY_RUN?: string;
     POSTAL_ADDRESS?: string;
     RESEND_API_KEY?: string;
+    /** A second key for mail to staff, when EMAIL_FROM_STAFF is on a domain RESEND_API_KEY may not send from. */
+    RESEND_API_KEY_STAFF?: string;
     RESEND_WEBHOOK_SECRET?: string;
     /** Cloudflare Turnstile on the signup form: the widget's site key (public) and its secret. The secret makes the check required. */
     TURNSTILE_SITE_KEY?: string;
@@ -106,6 +110,8 @@ export interface AppOptions {
     ai?: (env: Env) => AIProvider | null;
     /** Build the email transport from the environment. */
     email?: (env: Env) => EmailTransport | null;
+    /** A separate transport for mail to staff. Default: the one above. */
+    staffEmail?: (env: Env) => EmailTransport | null;
 }
 
 export interface Ctx {
