@@ -147,6 +147,38 @@ export const script = `(function () {
     if (navigator.clipboard) navigator.clipboard.writeText(location.href.split('#')[0]).then(done, function () {});
   });
 
+  // The "are you a person" check loads only when someone goes to sign up, and shows itself only if it needs a click.
+  var challengeReady;
+  function loadChallenge() {
+    challengeReady = challengeReady || new Promise(function (resolve, reject) {
+      var s = d.createElement('script');
+      s.src = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+      s.onload = resolve;
+      s.onerror = function () { challengeReady = null; s.remove(); reject(new Error('The sign-up check could not load. Turn off your content blocker for this page and try again.')); };
+      d.head.appendChild(s);
+    });
+    return challengeReady;
+  }
+  function challengeToken(f) {
+    var key = f.getAttribute('data-challenge');
+    if (!key) return Promise.resolve('');
+    return loadChallenge().then(function () {
+      return new Promise(function (resolve, reject) {
+        var box = d.createElement('div');
+        f.insertAdjacentElement('afterend', box);
+        var end = function (fn, v) { clearTimeout(limit); try { window.turnstile.remove(id); } catch (e) {} box.remove(); fn(v); };
+        var failed = function () { end(reject, new Error('The sign-up check did not finish. Try again.')); return true; };
+        // Long enough to click a box, so the button never stays stuck.
+        var limit = setTimeout(failed, 120000);
+        var id = window.turnstile.render(box, { sitekey: key, action: 'subscribe', appearance: 'interaction-only', callback: function (t) { end(resolve, t); }, 'error-callback': failed, 'timeout-callback': failed });
+      });
+    });
+  }
+  d.addEventListener('focusin', function (e) {
+    var f = e.target.closest && e.target.closest('form[data-challenge]');
+    if (f) loadChallenge().catch(function () {});
+  });
+
   // Signup forms confirm in place instead of loading a new page.
   d.addEventListener('submit', function (e) {
     var f = e.target;
@@ -155,12 +187,12 @@ export const script = `(function () {
     var btn = f.querySelector('button'), note = f.parentNode.querySelector('[data-subscribe-note]');
     btn.disabled = true;
     track('blog_subscribe_submitted', { placement: placement(f) });
-    fetch(f.action, {
+    challengeToken(f).then(function (token) { return fetch(f.action, {
       method: 'POST',
       headers: { 'content-type': 'application/json', accept: 'application/json' },
-      body: JSON.stringify({ email: f.elements.email.value, company: f.elements.company ? f.elements.company.value : '', analyticsId: track.id(), placement: placement(f), post: postSlug,
+      body: JSON.stringify({ challenge: token, email: f.elements.email.value, company: f.elements.company ? f.elements.company.value : '', analyticsId: track.id(), placement: placement(f), post: postSlug,
         referrer: visit.referrer, utm_source: visit.utm_source, utm_medium: visit.utm_medium, utm_campaign: visit.utm_campaign })
-    }).then(function (r) {
+    }); }).then(function (r) {
       return r.json().then(function (j) { if (!r.ok) throw new Error(j.error || 'Something went wrong. Try again.'); return j; });
     }).then(function (j) {
       f.hidden = true;

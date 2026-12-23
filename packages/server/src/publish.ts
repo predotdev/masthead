@@ -51,7 +51,7 @@ export async function publishSite(env: Env, db: D1Database, options: AppOptions)
         {
             theme: options.theme,
             render: { linkTag: linkTag(env), postsPerPage: 25 },
-            features: { subscribeUrl: `${base}api/subscribe`, analytics: analyticsConfig(env), shareCards: { version: CARD_DESIGN } }
+            features: { subscribeUrl: `${base}api/subscribe`, challengeKey: env.TURNSTILE_SITE_KEY, analytics: analyticsConfig(env), shareCards: { version: CARD_DESIGN } }
         },
         { load: ids => loadBodies(db, ids) }
     );

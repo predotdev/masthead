@@ -659,6 +659,8 @@ export interface ThemeContext {
     searchIndexHref: string;
     /** Where the newsletter signup form posts. Absent when the site has no newsletter. */
     subscribeUrl?: string;
+    /** Cloudflare Turnstile site key: the signup form then sends a token as `challenge`. */
+    challengeKey?: string;
     /** Public tags that have posts, most used first. */
     topics?: { name: string; url: string; slug: string; count: number }[];
     /** Product analytics the theme loads, when configured. */

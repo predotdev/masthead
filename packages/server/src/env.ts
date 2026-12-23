@@ -47,6 +47,9 @@ export interface Env {
     POSTAL_ADDRESS?: string;
     RESEND_API_KEY?: string;
     RESEND_WEBHOOK_SECRET?: string;
+    /** Cloudflare Turnstile on the signup form: the widget's site key (public) and its secret. The secret makes the check required. */
+    TURNSTILE_SITE_KEY?: string;
+    TURNSTILE_SECRET?: string;
     PREDEV_API_KEY?: string;
     /**
      * Names post ideas never mention (customers, partners, vendors), newline or comma

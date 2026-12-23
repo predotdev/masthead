@@ -176,7 +176,7 @@ function signup(ctx: ThemeContext): string {
   <span class="signup-icon">${icons.mail(20)}</span>
   <h2 class="signup-title" id="signup-title">${esc(s.title || `Get ${ctx.site.title} in your inbox`)}</h2>
   <p class="signup-text">${esc(s.text || ctx.site.description || 'New posts by email.')}</p>
-  <form class="signup-form" method="post" action="${esc(ctx.subscribeUrl)}" data-subscribe>
+  <form class="signup-form" method="post" action="${esc(ctx.subscribeUrl)}" data-subscribe${ctx.challengeKey ? ` data-challenge="${esc(ctx.challengeKey)}"` : ''}>
     <label class="sr-only" for="signup-email">Email address</label>
     <input id="signup-email" name="email" type="email" required autocomplete="email" placeholder="you@company.com">
     <input class="hp" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">

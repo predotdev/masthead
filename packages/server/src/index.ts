@@ -20,6 +20,7 @@ import { health } from './health';
 import { appUrl, processSends } from './newsletter';
 import { legacyRoute, publicRoutes, serveMedia, serveSearch, serveSite } from './public';
 import { processSequences } from './sequences';
+import { pruneSignupAttempts } from './signups';
 import { basePath, publishSite, publishUnfinished, releaseScheduled } from './publish';
 import { embedPending, refreshKnowledge, relatedChanged } from './knowledge';
 import { IDEAS_MINUTE, scheduledIdeas } from './ideas';
@@ -145,6 +146,7 @@ export function createApp(app: AppOptions) {
                 const ctx: Ctx = { env, db: env.DB, exec, options, url: new URL(env.SITE_URL), basePath: basePath(env) };
                 exec.waitUntil(scheduledIdeas(ctx, at).catch(err => console.error('idea refresh failed', err)));
             }
+            if (at.getUTCMinutes() === 41) exec.waitUntil(pruneSignupAttempts(env.DB).catch(err => console.error('signup attempts cleanup failed', err)));
             // The nightly backup (backup.ts), and its retries.
             exec.waitUntil(scheduledBackup(env, env.DB, at).catch(err => console.error('backup failed', err)));
         }
